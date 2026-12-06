@@ -1,0 +1,10 @@
+# Testes
+Pest unit/feature: banco isolado e RefreshDatabase. Padrão SQLite in-memory com variáveis forçadas no XML para não herdar o banco do container. A configuração phpunit.pgsql.xml força o nome phronesis_test e é usada no CI com --configuration=phpunit.pgsql.xml. Nunca usar produção: RefreshDatabase recria tabelas. Os XMLs forçam APP_ENV=testing, cache/queue/mail/sessão isolados. O teste PostgreSQL exige banco phronesis_test criado previamente.
+Cobertura: autenticação/consentimento/verificação/reset, onboarding, URLs/privacidade, membros/propostas, publicação/rascunho, comentários/respostas/aceite, úteis/salvos, anexos/fórmulas/referências, sebo/ISBN, mensagens/autorização/bloqueio, denúncias/moderação/auditoria/pesquisa.
+Playwright exige DemoSeeder e CourseCommunitySeeder no ambiente local migrado, cria contas próprias, obtém link real via Mailpit e executa fluxos desktop/mobile. O cenário de comunidades verifica ordenação, paginação, quantidade por página, filtros preservados e resultado vazio. Não usa endpoint de bypass.
+Os cenários de onboarding e gestão exigem também `communities:review-catalog --apply`. Verificam busca e sugestões por curso, escolhas preservadas, recuperação de falha de rede, remoção de todas as escolhas e atribuição/remoção de moderador com edição de regras. Os testes da gestão usam sessões separadas de administrador e moderador, preservando o limite real de login. Contas de navegador são demonstrativas locais; nunca executar E2E em produção.
+Comandos no README; relatórios em playwright-report/test-results ignorados no Git.
+Checks: Pest, Pint --test, Larastan nível 5, TypeScript strict, ESLint, Prettier e Vite. Sem baselines que escondam erros.
+Resultados reais em IMPLEMENTATION-STATUS.md. Não equivale a pentest, auditoria WCAG, carga ou recuperação de desastre.
+
+A classe TestCase também valida ambiente/conexão antes de RefreshDatabase e recusa qualquer outro banco. O XML força env e server para não herdar variáveis Docker. A imagem de desenvolvimento inclui .env.testing derivado do exemplo, sem segredos reais.

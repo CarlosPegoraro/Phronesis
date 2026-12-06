@@ -1,70 +1,99 @@
-name: teologist
-
+name: phronesis
+x-app: &app
+  image: phronesis-app:${APP_VERSION:-local}
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    target: app
+  restart: unless-stopped
+  env_file: ../.env
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN}
+    DB_CONNECTION: pgsql
+    DB_HOST: database
+    DB_PORT: 5432
+    DB_DATABASE: phronesis
+    DB_USERNAME: phronesis
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    REDIS_CLIENT: predis
+    REDIS_HOST: redis
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: "true"
+    LOG_CHANNEL: stderr
+  volumes: ["app_storage:/var/www/html/storage"]
+  networks: [internal]
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
 services:
   app:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.prod
-      target: app
-    restart: unless-stopped
-    environment:
-      APP_ENV: production
-      APP_DEBUG: "false"
-      APP_URL: https://${APP_DOMAIN}
-      APP_KEY: ${APP_KEY}
-      DB_CONNECTION: pgsql
-      DB_HOST: database
-      DB_PORT: 5432
-      DB_DATABASE: ${POSTGRES_DB:-teologist}
-      DB_USERNAME: ${POSTGRES_USER:-teologist}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-    depends_on:
-      database:
-        condition: service_healthy
-    networks:
-      - internal
-
+    <<: *app
+    healthcheck:
+      test: ["CMD", "php-fpm", "-t"]
+      interval: 15s
+      retries: 5
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=60", "--max-time=3600"]
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
   web:
     build:
       context: ..
-      dockerfile: docker/Dockerfile.prod
+      dockerfile: docker/Dockerfile
       target: web
     restart: unless-stopped
-    depends_on:
-      - app
-    networks:
-      - internal
-      - proxy
+    volumes: ["app_storage:/var/www/html/storage:ro"]
+    networks: [internal,proxy]
+    depends_on: [app]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/up"]
+      interval: 15s
+      retries: 5
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=proxy
-      - traefik.http.routers.teologist.rule=Host(`${APP_DOMAIN}`)
-      - traefik.http.routers.teologist.entrypoints=websecure
-      - traefik.http.routers.teologist.tls=true
-      - traefik.http.routers.teologist.tls.certresolver=letsencrypt
-      - traefik.http.services.teologist.loadbalancer.server.port=80
-
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-proxy}
+      traefik.http.routers.phronesis.rule: Host(`${APP_DOMAIN}`)
+      traefik.http.routers.phronesis.entrypoints: websecure
+      traefik.http.routers.phronesis.tls: "true"
+      traefik.http.routers.phronesis.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.services.phronesis.loadbalancer.server.port: "8080"
   database:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-teologist}
-      POSTGRES_USER: ${POSTGRES_USER:-teologist}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql
+      POSTGRES_DB: phronesis
+      POSTGRES_USER: phronesis
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes: ["postgres_data:/var/lib/postgresql"]
+    networks: [internal]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U phronesis -d phronesis"]
       interval: 5s
-      timeout: 5s
       retries: 10
-    networks:
-      - internal
-
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis_data:/data"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
 volumes:
   postgres_data:
-
+  redis_data:
+  app_storage:
 networks:
   internal:
   proxy:
     external: true
+    name: ${TRAEFIK_NETWORK:-proxy}

@@ -21,3 +21,11 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+/database/*.sqlite*
+/test-results
+/playwright-report
+/.phpunit.cache
+/.phpstan-cache
+
+/backups

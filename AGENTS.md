@@ -1,0 +1,12 @@
+# Phronesis
+- PHP 8.4, Laravel 12, React, Inertia 2, TypeScript strict, PostgreSQL e Redis.
+- Interface em pt-BR; nomes internos em inglês.
+- Não atualizar major do Laravel. Preservar lockfiles.
+- Autorizar operações no servidor; usar Form Requests, Policies e transações.
+- Não expor mensagens privadas, rascunhos ou dados pessoais na pesquisa.
+- Não implementar pagamentos, cursos, chamadas ou módulos das fases 2 e 3.
+- Não executar seeds demonstrativos em produção ou migrations destrutivas em bancos existentes.
+- Atualizar docs/IMPLEMENTATION-STATUS.md com evidências reais, inclusive falhas.
+- Verificar Pest, Pint, PHPStan, TypeScript, ESLint, build e Playwright antes de declarar conclusão.
+- Não criar commits, publicar ou implantar externamente sem autorização.
+- TestCase recusa bancos fora de SQLite :memory: ou PostgreSQL phronesis_test. Nunca remover essa proteção ou executar RefreshDatabase na base local/produção.

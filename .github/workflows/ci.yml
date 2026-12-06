@@ -1,0 +1,75 @@
+name: Quality
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: phronesis_test
+          POSTGRES_USER: phronesis
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U phronesis -d phronesis_test" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '5102:8025']
+    env:
+      APP_ENV: testing
+      APP_URL: http://localhost:5100
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: phronesis_test
+      DB_USERNAME: phronesis
+      DB_PASSWORD: ci-only-password
+      REDIS_CLIENT: predis
+      REDIS_HOST: 127.0.0.1
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: database
+      MAIL_MAILER: smtp
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: 1025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pdo_sqlite, mbstring, intl, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: cp .env.example .env
+      - run: composer install --no-interaction --prefer-dist
+      - run: php artisan key:generate
+      - run: composer validate --strict
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress
+      - run: vendor/bin/pest --configuration=phpunit.pgsql.xml
+      - run: npm ci
+      - run: npm run types
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: php artisan migrate --force && php artisan db:seed --class=DemoSeeder --force && php artisan db:seed --class=CourseCommunitySeeder --force && php artisan communities:review-catalog --apply
+      - run: npx playwright install --with-deps chromium
+      - run: php artisan serve --host=0.0.0.0 --port=5100 > /tmp/phronesis-http.log 2>&1 &
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-report
+          path: |
+            playwright-report
+            test-results

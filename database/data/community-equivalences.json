@@ -1,0 +1,5 @@
+[
+  {"source": "Ciências da Computação", "target": "Ciência da Computação", "area": "ciencias-exatas-e-da-terra", "reason": "Variação entre singular e plural do mesmo tema de comunidade; preservam-se os graus acadêmicos autodeclarados nos perfis."},
+  {"source": "Biologia", "target": "Ciências Biológicas", "area": "ciencias-biologicas", "reason": "Comunidades do mesmo campo de estudo, abrangendo licenciatura e bacharelado sem equivalência de diplomas."},
+  {"source": "Aquacultura", "target": "Aqüicultura", "area": "ciencias-agrarias", "reason": "Variações de denominação do tema aquicultura no catálogo de origem, com o mesmo rótulo Cine 0831A01."}
+]

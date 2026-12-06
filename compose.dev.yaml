@@ -1,0 +1,14 @@
+# Optional bind mounts for development. Some Docker Desktop file-sharing setups
+# can expose stale or partial writes; use the default image-based compose then.
+services:
+  app:
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes: [".:/var/www/html"]
+  queue:
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes: [".:/var/www/html"]
+  scheduler:
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes: [".:/var/www/html"]
+  web:
+    volumes: [".:/var/www/html:ro"]

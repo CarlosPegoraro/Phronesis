@@ -1,2 +1,10 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /mensagens
+Disallow: /configuracoes
+Disallow: /onboarding
+Disallow: /notificacoes
+Disallow: /anexos
+Disallow: /minhas-publicacoes
+Disallow: /meus-anuncios
+Disallow: /salvos
