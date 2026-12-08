@@ -11,6 +11,8 @@ x-app: &app
     APP_ENV: production
     APP_DEBUG: "false"
     APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN}
+    # Only Traefik reaches web; neither web nor FPM publishes a host port.
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-REMOTE_ADDR}
     DB_CONNECTION: pgsql
     DB_HOST: database
     DB_PORT: 5432

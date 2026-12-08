@@ -13,10 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [EnsureAccountActive::class, HandleInertiaRequests::class]);
-        // Configure explicit CIDRs through TRUSTED_PROXIES when using Traefik.
-        if ($proxies = env('TRUSTED_PROXIES')) {
-            $middleware->trustProxies(at: explode(',', $proxies));
-        }
+        // TrustProxies loads addresses from the cacheable trustedproxy config.
+        $middleware->trustProxies(
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
