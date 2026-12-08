@@ -4,6 +4,7 @@ namespace App\Domains\Identity;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\ResetPasswordRequest;
 use App\Models\LegalDocument;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
@@ -32,7 +33,7 @@ class AuthController extends Controller
                 DB::table('legal_acceptances')->insert(['user_id' => $user->id, 'legal_document_id' => $doc->id, 'version' => $doc->version, 'accepted_at' => now()]);
             }
 
-return $user;
+            return $user;
         });
         event(new Registered($user));
         Auth::login($user);
@@ -74,7 +75,7 @@ return $user;
             $r->user()->sendEmailVerificationNotification();
         }
 
-return back()->with('success', 'Enviamos o link de verificação.');
+        return back()->with('success', 'Enviamos o link de verificação.');
     }
 
     public function forgot(Request $r)
@@ -85,18 +86,21 @@ return back()->with('success', 'Enviamos o link de verificação.');
         return back()->with('status', 'Se a conta existir, você receberá um link de recuperação.');
     }
 
-    public function reset(Request $r)
+    public function reset(ResetPasswordRequest $r)
     {
-        $r->validate(['token' => 'required', 'email' => 'required|email', 'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::min(10)->letters()->numbers()]]);
-        $status = Password::reset($r->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) {
+        $status = DB::transaction(fn () => Password::reset($r->validated(), function (User $user, string $password) {
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             event(new PasswordReset($user));
-        });
+        }));
         if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages(['email' => 'O link é inválido ou expirou.']);
         }
 
-        return redirect('/entrar')->with('success','Senha redefinida.');
+        Auth::logout();
+        $r->session()->invalidate();
+        $r->session()->regenerateToken();
+
+        return redirect('/entrar')->with('success', 'Senha redefinida.');
     }
 }

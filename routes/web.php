@@ -36,9 +36,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/entrar', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
     Route::post('/cadastro', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.store');
     Route::post('/recuperar-senha', [AuthController::class, 'forgot'])->middleware('throttle:5,1')->name('password.email');
-    Route::get('/redefinir-senha/{token}', [AuthController::class, 'page'])->defaults('mode', 'reset')->name('password.reset');
-    Route::post('/redefinir-senha', [AuthController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
+Route::get('/redefinir-senha/{token}', [AuthController::class, 'page'])->defaults('mode', 'reset')->name('password.reset');
+Route::post('/redefinir-senha', [AuthController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 Route::middleware('auth')->group(function () {
     Route::post('/sair', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verificar', [AuthController::class, 'page'])->defaults('mode', 'verify')->name('verification.notice');
